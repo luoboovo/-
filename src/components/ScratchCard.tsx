@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { RefreshCw } from 'lucide-react';
 import { Prize } from '../types';
 import { getIcon, CatPaw } from './CatIcons';
 
@@ -101,23 +102,32 @@ export const ScratchCard: React.FC<ScratchCardProps> = ({ prize, onReveal }) => 
 
 export const ScratchCardView: React.FC<{ prizes: Prize[], onWin: (prize: Prize) => void }> = ({ prizes, onWin }) => {
   const [cards, setCards] = useState<Prize[]>([]);
+  const [resetKey, setResetKey] = useState(0);
   
   useEffect(() => {
     // Pick random prizes for the cards if they exist
     const shuffled = [...prizes].sort(() => 0.5 - Math.random());
     setCards(shuffled.slice(0, 9));
-  }, [prizes]);
+  }, [prizes, resetKey]);
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4">
-      {cards.map((prize, i) => (
-        <ScratchCard key={`${prize.id}-${i}`} prize={prize} onReveal={() => onWin(prize)} />
-      ))}
-      {cards.length === 0 && (
-        <div className="col-span-full py-20 text-center text-brand-orange font-bold">
-          这里没有小鱼干了喵~ (选个有奖品的项目吧)
-        </div>
-      )}
+    <div className="flex flex-col items-center gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4">
+        {cards.map((prize, i) => (
+          <ScratchCard key={`${resetKey}-${prize.id}-${i}`} prize={prize} onReveal={() => onWin(prize)} />
+        ))}
+        {cards.length === 0 && (
+          <div className="col-span-full py-20 text-center text-brand-orange font-bold">
+            这里没有小鱼干了喵~ (选个有奖品的项目吧)
+          </div>
+        )}
+      </div>
+      <button 
+        onClick={() => setResetKey(prev => prev + 1)} 
+        className="px-6 py-2 bg-brand-orange text-white rounded-full flex items-center gap-2 font-bold hover:scale-105 transition-transform shadow-lg"
+      >
+        <RefreshCw className={`w-5 h-5 ${resetKey > 0 ? 'animate-spin' : ''}`} /> 换一批喵~
+      </button>
     </div>
   );
 };

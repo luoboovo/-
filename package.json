@@ -11,7 +11,7 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
-  "main": "electron-main.js",
+  "main": "electron-main.cjs",
   "build": {
     "appId": "com.meow.lottery",
     "productName": "喵爪抽箱",
@@ -20,10 +20,11 @@
     },
     "files": [
       "dist/**/*",
-      "electron-main.js"
+      "electron-main.cjs"
     ],
     "win": {
-      "target": "portable"
+      "target": "portable",
+      "icon": "public/favicon.ico"
     }
   },
   "dependencies": {

@@ -13,7 +13,6 @@ import {
   PlusCircle,
   FileJson,
   FileSpreadsheet,
-  RefreshCw,
   Gift,
   MousePointer2,
   Cat
@@ -47,6 +46,12 @@ export default function App() {
   const [bulkInput, setBulkInput] = useState('');
 
   const selectedProject = projects.find(p => p.id === selectedProjectId);
+
+  const clearHistory = () => {
+    if (window.confirm('确认清空所有中奖记录吗喵？')) {
+      setHistory([]);
+    }
+  };
 
   const handleBulkImport = () => {
     if (!selectedProjectId || !bulkInput.trim()) return;
@@ -261,31 +266,33 @@ export default function App() {
 
       {/* Main Workspace */}
       <main className="flex-1 relative flex flex-col min-w-0">
+        {/* Toggle Sidebar Button (Floating when closed) */}
+        {!isSidebarOpen && (
+          <button 
+            onClick={() => setIsSidebarOpen(true)} 
+            className="absolute left-0 top-1/2 -translate-y-1/2 p-3 bg-brand-orange text-white rounded-r-3xl shadow-2xl hover:pl-6 transition-all flex items-center justify-center z-50 group border-y-2 border-r-2 border-white/20"
+          >
+            <ChevronRight className="w-6 h-6 group-hover:scale-125 transition-transform" />
+          </button>
+        )}
+
         {/* Top Header */}
         <header className="h-16 bg-white/70 backdrop-blur-md px-6 flex items-center justify-between z-20 shrink-0">
           <div className="flex items-center gap-4">
-            {!isSidebarOpen && (
-              <button 
-                onClick={() => setIsSidebarOpen(true)} 
-                className="p-2 bg-brand-orange text-white rounded-r-2xl shadow-xl hover:translate-x-1 transition-all flex items-center justify-center z-50 group -ml-6"
-              >
-                <div className="pl-6">
-                  <ChevronRight className="w-6 h-6 group-hover:scale-125 transition-transform" />
-                </div>
-              </button>
-            )}
             <div className="flex items-center gap-2">
               <Cat className="w-5 h-5 text-brand-orange" />
               <span className="font-black text-slate-800">
                 {selectedProject?.name || '请选择项目喵~'}
               </span>
             </div>
-            <button 
-              onClick={() => setShowPrizeEditor(!showPrizeEditor)}
-              className="px-3 py-1 bg-brand-cream rounded-full text-xs font-bold text-brand-orange hover:bg-brand-light/20 transition-colors"
-            >
-              🐱 设置奖池
-            </button>
+            {selectedProject && (
+              <button 
+                onClick={() => setShowPrizeEditor(!showPrizeEditor)}
+                className="px-3 py-1 bg-brand-cream rounded-full text-xs font-bold text-brand-orange hover:bg-brand-light/20 transition-colors border border-brand-orange/10"
+              >
+                🐱 设置奖池
+              </button>
+            )}
           </div>
           
           <div className="flex bg-brand-cream p-1 rounded-full border border-brand-light/20">
@@ -330,12 +337,6 @@ export default function App() {
               ) : (
                 <div className="flex flex-col items-center gap-4">
                   <ScratchCardView prizes={selectedProject.prizes} onWin={handleDrawComplete} />
-                  <button 
-                    onClick={() => setGameMode('scratch')} 
-                    className="text-brand-orange flex items-center gap-2 font-bold hover:scale-105 transition-transform"
-                  >
-                    <RefreshCw className="w-5 h-5" /> 重置
-                  </button>
                 </div>
               )}
 
@@ -484,6 +485,19 @@ export default function App() {
                       确定并导入喵~
                     </button>
                   </div>
+
+                  <div className="pt-6 border-t border-brand-light/20 mt-6 bg-brand-cream/20 p-4 rounded-2xl">
+                    <h3 className="text-xs font-black text-brand-orange mb-2 flex items-center gap-1">
+                      <Settings className="w-3 h-3" /> 如何生成 Windows EXE？
+                    </h3>
+                    <ul className="text-[10px] space-y-1 text-slate-500 font-bold leading-relaxed">
+                      <li>1. 点击顶部菜单的 <span className="text-brand-orange">Export</span> 下载 ZIP 代码包</li>
+                      <li>2. 解压并在文件夹内打开终端/命令行</li>
+                      <li>3. 运行 <span className="text-brand-orange">npm install</span> 安装环境</li>
+                      <li>4. 运行 <span className="text-brand-orange">npm run dist</span> 即可在 <span className="text-brand-orange">release</span> 文件夹生成 EXE</li>
+                      <li>5. 注意：本地电脑需要安装 <span className="text-brand-orange">Node.js</span> 环境喵~</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -501,7 +515,16 @@ export default function App() {
             >
               <div className="p-6 border-b border-brand-light/30 flex items-center justify-between">
                 <h2 className="font-black text-brand-orange text-lg">中奖历史喵~</h2>
-                <button onClick={() => setIsHistoryDrawerOpen(false)}><X /></button>
+                <div className="flex items-center gap-2">
+                  <button 
+                    onClick={clearHistory}
+                    className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                    title="清空记录"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => setIsHistoryDrawerOpen(false)} className="p-2 hover:bg-brand-cream rounded-full"><X /></button>
+                </div>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-2">
                 {history

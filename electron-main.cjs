@@ -1,23 +1,31 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
 
+// 修复部分环境下透明窗口的问题
+if (process.platform === 'win32') {
+  app.commandLine.appendSwitch('high-dpi-support', 'true');
+  app.commandLine.appendSwitch('force-device-scale-factor', '1');
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
-    frame: false, // 无边框窗口，符合猫爪UI设计
-    transparent: true,
+    frame: true, // exe版本建议保留边框以便操作，或在前端自定义关闭按钮
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
-    },
-    icon: path.join(__dirname, 'dist/favicon.ico')
+    }
   });
 
+  // 隐藏默认菜单栏
+  win.setMenuBarVisibility(false);
+
   // 生产环境下加载打包好的文件
-  win.loadFile(path.join(__dirname, 'dist/index.html'));
-  
-  // 允许通过标题栏拖动（如果在React中设置了相应的CSS）
+  const indexPath = path.join(__dirname, 'dist/index.html');
+  win.loadFile(indexPath).catch(err => {
+    console.error('Failed to load index.html:', err);
+  });
 }
 
 app.whenReady().then(() => {

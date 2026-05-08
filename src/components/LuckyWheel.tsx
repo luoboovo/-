@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useAnimation } from 'motion/react';
 import { Prize } from '../types';
-import { getIcon, CatPaw } from './CatIcons';
+import { CatPaw } from './CatIcons';
 
 interface LuckyWheelProps {
   prizes: Prize[];
@@ -42,11 +42,15 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
 
     const prizeCount = validPrizes.length;
     const sliceAngle = 360 / prizeCount;
-    // Aim for the center of the winning slice
-    // 0 degrees is 12 o'clock. We need to offset so slice 0 starts at 12 o'clock.
-    const targetSliceRotation = 360 - (winningIndex * sliceAngle) - (sliceAngle / 2);
+    
+    // Calculate necessary rotation to align the winning slice to the top (pointer at 0deg)
+    // The first slice (index 0) starts at 0deg and goes to sliceAngle.
+    // To bring slice `winningIndex` to the top, we need to rotate by - (winningIndex * sliceAngle + sliceAngle / 2)
+    const targetSliceCenter = (winningIndex * sliceAngle) + (sliceAngle / 2);
+    const rotationAdjustment = 360 - (targetSliceCenter % 360);
+    
     const extraSpins = 5 + Math.floor(Math.random() * 5);
-    const totalRotation = rotation + (extraSpins * 360) + targetSliceRotation - (rotation % 360);
+    const totalRotation = rotation + (extraSpins * 360) + rotationAdjustment - (rotation % 360);
 
     await controls.start({
       rotate: totalRotation,
@@ -64,47 +68,69 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
     if (count === 0) return null;
     
     const sliceAngle = 360 / count;
-    // 多色调色板，确保相邻扇区颜色不同
     const colors = [
-      '#FF8C42', // 橙色
-      '#FFB347', // 浅橙
-      '#FFD166', // 亮黄
-      '#FF6B35', // 深橙
-      '#FFF5E6'  // 奶油色
+      '#FF8235', '#FF9F43', '#FFBE5D', '#FF6347', '#FFDAB9', 
+      '#FFA07A', '#FF7F50', '#FFB6C1', '#FFD700', '#FFE5B4',
+      '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD'
     ];
     
-    return validPrizes.map((prize, i) => {
-      const angle = i * sliceAngle;
-      const rotate = `rotate(${angle}deg)`;
-      const skew = 90 - sliceAngle;
-      const colorIndex = i % colors.length;
-      
-      return (
-        <div 
-          key={prize.id}
-          className="absolute top-0 right-0 w-1/2 h-1/2 origin-bottom-left overflow-hidden border-l border-white/20"
-          style={{ 
-            transform: `${rotate} skewY(${-skew}deg)`,
-            backgroundColor: colors[colorIndex]
-          }}
-        >
-          <div 
-            className="absolute bottom-0 left-0 w-[200%] h-[200%] flex flex-col items-center justify-start pt-12 transform origin-bottom-left"
-            style={{ transform: `skewY(${skew}deg) rotate(${sliceAngle / 2}deg)` }}
-          >
-            <div className={`flex flex-col items-center gap-2 ${colorIndex === 4 ? 'text-brand-orange' : 'text-white'}`}>
-              <div className="w-8 h-8 opacity-90 drop-shadow-sm">
-                {getIcon(prize.iconType)}
-              </div>
-              <span className="text-xs font-black whitespace-nowrap overflow-hidden max-w-[80px] text-ellipsis drop-shadow-sm">
-                {prize.name}
-              </span>
-              <span className="text-[10px] opacity-70 font-bold">x{prize.count}</span>
-            </div>
-          </div>
-        </div>
-      );
-    });
+    return (
+      <svg viewBox="0 0 100 100" className="w-full h-full transform -rotate-90">
+        {validPrizes.map((prize, i) => {
+          const startAngle = (i * sliceAngle) * (Math.PI / 180);
+          const endAngle = ((i + 1) * sliceAngle) * (Math.PI / 180);
+          
+          const x1 = 50 + 50 * Math.cos(startAngle);
+          const y1 = 50 + 50 * Math.sin(startAngle);
+          const x2 = 50 + 50 * Math.cos(endAngle);
+          const y2 = 50 + 50 * Math.sin(endAngle);
+          
+          const largeArcFlag = sliceAngle > 180 ? 1 : 0;
+          
+          const pathData = `M 50 50 L ${x1} ${y1} A 50 50 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+          const colorIndex = i % colors.length;
+          
+          // Better light color detection
+          const isLightColor = i % colors.length >= 4 && i % colors.length <= 9;
+
+          // Calculate text position (center of slice)
+          const midAngle = startAngle + (endAngle - startAngle) / 2;
+          const textDist = 38; 
+          const tx = 50 + textDist * Math.cos(midAngle);
+          const ty = 50 + textDist * Math.sin(midAngle);
+          
+          const textRotation = (midAngle * 180 / Math.PI) + 90;
+          const displayName = count > 12 ? prize.name.charAt(0) : prize.name;
+
+          return (
+            <g key={prize.id}>
+              <path 
+                d={pathData} 
+                fill={colors[colorIndex]} 
+                stroke="white" 
+                strokeWidth="0.4"
+              />
+              <g transform={`translate(${tx}, ${ty}) rotate(${textRotation})`}>
+                <text
+                  x="0"
+                  y="0"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill={isLightColor ? '#FF8235' : 'white'}
+                  style={{ 
+                    fontSize: count > 30 ? '2.5px' : count > 20 ? '3.5px' : count > 10 ? '4.5px' : '6px',
+                    fontWeight: 900,
+                    textShadow: isLightColor ? 'none' : '0 0.5px 1px rgba(0,0,0,0.3)'
+                  }}
+                >
+                  {displayName}
+                </text>
+              </g>
+            </g>
+          );
+        })}
+      </svg>
+    );
   };
 
   return (
